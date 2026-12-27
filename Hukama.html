@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HUKMA</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, Arial, sans-serif; }
+    body { margin: 0; background: #090d16; color: #f8fafc; display: flex; justify-content: center; min-height: 100vh; }
+    .app { width: 100%; max-width: 430px; background: #111827; min-height: 100vh; display: flex; flex-direction: column; position: relative; padding-bottom: 72px; }
+    .hidden { display: none !important; }
+
+    /* Auth Screen (Registration First) */
+    .auth-box { padding: 28px 20px; margin: auto 0; }
+    .brand { text-align: center; font-size: 32px; font-weight: 900; letter-spacing: 2px; background: linear-gradient(90deg, #ef4444, #a855f7, #22c55e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 20px 0; background: #1f2937; padding: 6px; border-radius: 12px; }
+    .auth-tabs button { background: transparent; color: #9ca3af; padding: 10px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; }
+    .auth-tabs button.active { background: #374151; color: #fff; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; color: #9ca3af; margin-bottom: 5px; }
+    .field input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #374151; background: #1f2937; color: #fff; }
+    .primary-btn { width: 100%; padding: 13px; background: linear-gradient(90deg, #22c55e, #16a34a); color: #052e16; font-weight: 800; border-radius: 10px; border: none; cursor: pointer; font-size: 15px; }
+    .auth-msg { margin-top: 12px; font-size: 13px; text-align: center; color: #facc15; }
+
+    /* Top Header */
+    .topbar { background: linear-gradient(90deg, #dc2626, #7c3aed, #16a34a); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .owner-btn { background: #111827; border: 1px solid #facc15; color: #facc15; padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+    /* Owner Secret Drawer */
+    .owner-panel { display: none; background: #030712; border-bottom: 2px solid #facc15; padding: 14px 16px; }
+    .owner-panel.active { display: block; }
+    .owner-top { display: flex; justify-content: space-between; font-size: 12px; color: #facc15; font-weight: 700; margin-bottom: 8px; }
+    .next-box { background: #1f2937; padding: 10px 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .override-row { display: flex; gap: 6px; margin-top: 8px; }
+    .override-row select { flex: 1; padding: 7px; border-radius: 8px; background: #111827; color: #fff; border: 1px solid #374151; }
+    .override-row button { padding: 7px 12px; background: #facc15; color: #111827; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
+
+    /* Sheets (Pages) */
+    .sheet { display: none; padding: 16px; }
+    .sheet.active { display: block; }
+    .card { background: #1f2937; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+
+    /* Game Sheet Controls */
+    .timer-row { display: flex; justify-content: space-between; align-items: center; }
+    .timer { font-size: 28px; font-weight: 900; color: #38bdf8; }
+    .colors, .sizes, .numbers { display: grid; gap: 8px; margin-top: 12px; }
+    .colors { grid-template-columns: repeat(3, 1fr); }
+    .sizes { grid-template-columns: repeat(2, 1fr); }
+    .numbers { grid-template-columns: repeat(5, 1fr); }
+    .bet-opt { border: none; border-radius: 10px; padding: 12px 6px; font-weight: 700; cursor: pointer; color: #fff; }
+    .green { background: #16a34a; }
+    .violet { background: #7c3aed; }
+    .red { background: #dc2626; }
+    .big { background: #f59e0b; color: #111827; }
+    .small { background: #0284c7; }
+    .num { background: #374151; border: 1px solid #4b5569; }
+    .selected { outline: 3px solid #facc15; }
+    .controls { display: flex; gap: 8px; margin-top: 12px; }
+    .controls input { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #4b5569; background: #111827; color: #fff; }
+    .place-btn { background: #22c55e; color: #052e16; border: none; border-radius: 10px; padding: 10px 18px; font-weight: 800; cursor: pointer; }
+    .history-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #374151; font-size: 13px; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .win { background: #14532d; color: #86efac; }
+    .lose { background: #450a0a; color: #fca5a5; }
+
+    /* Dedicated Wallet Sheet Styles */
+    .wallet-hero { background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid #334155; border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 14px; }
+    .wallet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .dep-btn { background: #22c55e; color: #052e16; border: none; padding: 12px; border-radius: 10px; font-weight: 800; cursor: pointer; }
+    .wit-btn { background: #38bdf8; color: #0f172a; border: none; padding: 12px; border-radius: 10px; font-weight: 800; cursor: pointer; }
+
+    /* Bottom Navigation Bar (Sheets Switcher) */
+    .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 430px; background: #1f2937; border-top: 1px solid #374151; display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 4px; z-index: 50; }
+    .nav-btn { background: transparent; border: none; color: #9ca3af; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; cursor: pointer; padding: 4px; }
+    .nav-btn span.ico { font-size: 18px; }
+    .nav-btn.active { color: #facc15; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 1. REGISTRATION / LOGIN SCREEN -->
+    <div id="authScreen" class="auth-box">
+      <div class="brand">HUKMA</div>
+      <div style="text-align:center;font-size:12px;color:#9ca3af;margin-top:4px;">Khelne ke liye pehle Registration karein</div>
+
+      <div class="auth-tabs">
+        <button id="tabRegister" class="active">New Register</button>
+        <button id="tabLogin">Login</button>
+      </div>
+
+      <form id="authForm">
+        <div class="field">
+          <label>Username ya Mobile Number</label>
+          <input type="text" id="usernameInput" placeholder="Apna username banayein" required />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="passwordInput" placeholder="Password set karein" required />
+        </div>
+        <div class="field" id="referralField">
+          <label>Invite Code (Optional)</label>
+          <input type="text" id="referralInput" placeholder="Referral code" />
+        </div>
+        <button type="submit" class="primary-btn" id="authSubmitBtn">Register & Play (+1000 Coins)</button>
+      </form>
+      <div class="auth-msg" id="authMsg"></div>
+    </div>
+
+    <!-- 2. MAIN APP (WITH SEPARATE BOTTOM SHEETS) -->
+    <div id="mainApp" class="hidden">
+      <div class="topbar">
+        <div>
+          <div style="font-size:19px;font-weight:900;letter-spacing:1px;">HUKMA</div>
+          <div style="font-size:11px;opacity:.9;">Period: #<span id="period">2026122701</span></div>
+        </div>
+        <button class="owner-btn" id="ownerBtn">👑 Owner</button>
+      </div>
+
+      <!-- OWNER ONLY SECRET PANEL (PASSWORD: 64035) -->
+      <div class="owner-panel" id="ownerPanel">
+        <div class="owner-top">
+          <span>👑 OWNER SECRET VIEW (Next Result)</span>
+          <span style="cursor:pointer;color:#9ca3af;" id="closeOwner">Hide ✕</span>
+        </div>
+        <div class="next-box">
+          <span>Agla Result Aayega:</span>
+          <strong id="nextOutcomeText" style="color:#4ade80;font-size:16px;">--</strong>
+        </div>
+        <div class="override-row">
+          <select id="manualNum">
+            <option value="auto">Auto Random</option>
+            <option value="0">0 (Violet / Small)</option>
+            <option value="1">1 (Green / Small)</option>
+            <option value="2">2 (Red / Small)</option>
+            <option value="3">3 (Green / Small)</option>
+            <option value="4">4 (Red / Small)</option>
+            <option value="5">5 (Violet / Big)</option>
+            <option value="6">6 (Red / Big)</option>
+            <option value="7">7 (Green / Big)</option>
+            <option value="8">8 (Red / Big)</option>
+            <option value="9">9 (Green / Big)</option>
+          </select>
+          <button id="setManualBtn">Set Next</button>
+        </div>
+      </div>
+
+      <!-- SHEET 1: GAME ONLY -->
+      <div id="sheet-game" class="sheet active">
+        <div class="card timer-row">
+          <div>
+            <div style="font-size:12px;color:#9ca3af;">Time Remaining</div>
+            <div style="font-weight:700;">Color, Size ya 0–9 chunein</div>
+          </div>
+          <div class="timer" id="timer">30s</div>
+        </div>
+
+        <div class="card">
+          <div class="colors">
+            <button class="bet-opt green" data-type="color" data-val="Green">Green</button>
+            <button class="bet-opt violet" data-type="color" data-val="Violet">Violet</button>
+            <button class="bet-opt red" data-type="color" data-val="Red">Red</button>
+          </div>
+          <div class="sizes">
+            <button class="bet-opt big" data-type="size" data-val="Big">Big (5–9)</button>
+            <button class="bet-opt small" data-type="size" data-val="Small">Small (0–4)</button>
+          </div>
+          <div class="numbers" id="numbers"></div>
+
+          <div class="controls">
+            <input type="number" id="betAmount" value="100" min="10" step="10" />
+            <button class="place-btn" id="placeBet">Place Bet</button>
+          </div>
+          <div id="status" style="margin-top:10px;font-size:13px;color:#facc15;"></div>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:700;margin-bottom:8px;">Game History</div>
+          <div id="history"></div>
+        </div>
+      </div>
+
+      <!-- SHEET 2: DEDICATED WALLET SHEET -->
+      <div id="sheet-wallet" class="sheet">
+        <div class="wallet-hero">
+          <div style="font-size:13px;color:#9ca3af;">Available Wallet Balance</div>
+          <div style="font-size:36px;font-weight:900;color:#4ade80;margin:8px 0;">🪙 <span id="walletBalanceBig">1000</span></div>
+          <div style="font-size:12px;color:#64748b;">Demo Coins Wallet</div>
+          <div class="wallet-actions">
+            <button class="dep-btn" id="rechargeBtn">+500 Add Coins</button>
+            <button class="wit-btn" id="withdrawDemoBtn">-200 Withdraw Demo</button>
+          </div>
+          <div id="walletMsg" style="margin-top:10px;font-size:12px;color:#facc15;"></div>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:700;margin-bottom:8px;">My Bet & Wallet Records</div>
+          <div id="myBetsList" style="font-size:13px;color:#9ca3af;">Abhi koi bet nahi lagi hai.</div>
+        </div>
+      </div>
+
+      <!-- SHEET 3: INVITE / LINK -->
+      <div id="sheet-invite" class="sheet">
+        <div class="card">
+          <div style="font-weight:800;font-size:16px;margin-bottom:6px;">Apna Invite Link Share Karein</div>
+          <div style="font-size:13px;color:#9ca3af;margin-bottom:12px;">
+            Is link se koi bhi naya person aayega to sabse pehle uska <b>Registration</b> form khulega.
+          </div>
+          <input type="text" id="inviteLinkBox" readonly style="width:100%;padding:10px;border-radius:8px;background:#111827;color:#38bdf8;border:1px solid #374151;margin-bottom:10px;" />
+          <button class="primary-btn" id="copyInviteBtn">Copy Invite Link</button>
+          <div id="copyStatus" style="margin-top:8px;font-size:12px;color:#facc15;text-align:center;"></div>
+        </div>
+      </div>
+
+      <!-- SHEET 4: ACCOUNT -->
+      <div id="sheet-account" class="sheet">
+        <div class="card">
+          <div style="font-size:13px;color:#9ca3af;">Logged in User</div>
+          <div style="font-size:20px;font-weight:800;margin:4px 0 12px;" id="accUsername">-</div>
+          <button id="logoutBtn" style="width:100%;padding:12px;background:#dc2626;color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;">Logout</button>
+        </div>
+      </div>
+
+      <!-- BOTTOM SHEETS NAVIGATION -->
+      <div class="bottom-nav">
+        <button class="nav-btn active" data-sheet="sheet-game"><span class="ico">🎮</span><span>Game</span></button>
+        <button class="nav-btn" data-sheet="sheet-wallet"><span class="ico">💰</span><span>Wallet</span></button>
+        <button class="nav-btn" data-sheet="sheet-invite"><span class="ico">🔗</span><span>Invite</span></button>
+        <button class="nav-btn" data-sheet="sheet-account"><span class="ico">👤</span><span>Account</span></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const OWNER_PASS = "64035";
+    const USERS_KEY = "hukma_users_v2";
+    let isOwnerUnlocked = false;
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+    }
+    function saveUsers(users) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+
+    let authMode = "register";
+    let currentUser = null;
+    let timeLeft = 30;
+    let periodNum = 2026122701;
+    let selection = null;
+    let currentBet = null;
+    let upcomingResult = generateOutcome();
+
+    // Auto-fill referral from URL (?ref=...)
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("ref")) {
+      document.getElementById("referralInput").value = urlParams.get("ref");
+    }
+
+    // Register / Login Tabs
+    const tabRegister = document.getElementById("tabRegister");
+    const tabLogin = document.getElementById("tabLogin");
+    const referralField = document.getElementById("referralField");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+    const authMsg = document.getElementById("authMsg");
+
+    tabRegister.addEventListener("click", () => {
+      authMode = "register";
+      tabRegister.classList.add("active");
+      tabLogin.classList.remove("active");
+      referralField.classList.remove("hidden");
+      authSubmitBtn.textContent = "Register & Play (+1000 Coins)";
+      authMsg.textContent = "";
+    });
+
+    tabLogin.addEventListener("click", () => {
+      authMode = "login";
+      tabLogin.classList.add("active");
+      tabRegister.classList.remove("active");
+      referralField.classList.add("hidden");
+      authSubmitBtn.textContent = "Login";
+      authMsg.textContent = "";
+    });
+
+    document.getElementById("authForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const username = document.getElementById("usernameInput").value.trim().toLowerCase();
+      const password = document.getElementById("passwordInput").value.trim();
+      const ref = document.getElementById("referralInput").value.trim().toLowerCase();
+      const users = getUsers();
+
+      if (authMode === "register") {
+        if (users[username]) {
+          authMsg.textContent = "Yeh username pehle se registered hai! Login karein.";
+          return;
+        }
+        users[username] = { password, balance: 1000, ref };
+        saveUsers(users);
+        openApp(username, users[username]);
+      } else {
+        if (!users[username] || users[username].password !== password) {
+          authMsg.textContent = "Galat username ya password!";
+          return;
+        }
+        openApp(username, users[username]);
+      }
+    });
+
+    function openApp(username, data) {
+      currentUser = { username, ...data };
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("mainApp").classList.remove("hidden");
+      document.getElementById("accUsername").textContent = username;
+
+      const baseUrl = window.location.origin + window.location.pathname;
+      document.getElementById("inviteLinkBox").value = `${baseUrl}?ref=${encodeURIComponent(username)}`;
+      updateUI();
+    }
+
+    // Bottom Navigation Sheets Switcher
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".sheet").forEach(s => s.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.sheet).classList.add("active");
+      });
+    });
+
+    // Owner Button (Password: 64035)
+    const ownerPanel = document.getElementById("ownerPanel");
+    document.getElementById("ownerBtn").addEventListener("click", () => {
+      if (ownerPanel.classList.contains("active")) {
+        ownerPanel.classList.remove("active");
+        return;
+      }
+      if (!isOwnerUnlocked) {
+        const pass = prompt("Owner Password dalein:");
+        if (pass !== OWNER_PASS) {
+          alert("Galat Password! Sirf Owner hi next result dekh sakta hai.");
+          return;
+        }
+        isOwnerUnlocked = true;
+      }
+      updateOwnerPreview();
+      ownerPanel.classList.add("active");
+    });
+
+    document.getElementById("closeOwner").addEventListener("click", () => {
+      ownerPanel.classList.remove("active");
+    });
+
+    function generateOutcome(forcedNum = null) {
+      const num = forcedNum !== null ? forcedNum : Math.floor(Math.random() * 10);
+      const color = (num === 0 || num === 5) ? "Violet" : (num % 2 === 0 ? "Red" : "Green");
+      const size = num >= 5 ? "Big" : "Small";
+      return { num, color, size };
+    }
+
+    function updateOwnerPreview() {
+      document.getElementById("nextOutcomeText").textContent =
+        `${upcomingResult.num} (${upcomingResult.color} / ${upcomingResult.size})`;
+    }
+
+    document.getElementById("setManualBtn").addEventListener("click", () => {
+      const val = document.getElementById("manualNum").value;
+      upcomingResult = val === "auto" ? generateOutcome() : generateOutcome(Number(val));
+      updateOwnerPreview();
+    });
+
+    // Game Buttons
+    const numsContainer = document.getElementById("numbers");
+    for (let i = 0; i <= 9; i++) {
+      const btn = document.createElement("button");
+      btn.className = "bet-opt num";
+      btn.textContent = i;
+      btn.dataset.type = "number";
+      btn.dataset.val = String(i);
+      numsContainer.appendChild(btn);
+    }
+
+    document.querySelectorAll(".bet-opt").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".bet-opt").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        selection = { type: btn.dataset.type, val: btn.dataset.val };
+        document.getElementById("status").textContent = `Selected: ${selection.val}`;
+      });
+    });
+
+    function updateBalance(newBal) {
+      currentUser.balance = newBal;
+      const users = getUsers();
+      if (users[currentUser.username]) {
+        users[currentUser.username].balance = newBal;
+        saveUsers(users);
+      }
+      updateUI();
+    }
+
+    document.getElementById("rechargeBtn").addEventListener("click", () => {
+      if (!currentUser) return;
+      updateBalance(currentUser.balance + 500);
+      document.getElementById("walletMsg").textContent = "+500 Demo Coins add ho gaye!";
+    });
+
+    document.getElementById("withdrawDemoBtn").addEventListener("click", () => {
+      if (!currentUser) return;
+      if (currentUser.balance < 200) {
+        document.getElementById("walletMsg").textContent = "Balance 200 se kam hai!";
+        return;
+      }
+      updateBalance(currentUser.balance - 200);
+      document.getElementById("walletMsg").textContent = "200 Demo Coins withdraw ho gaye!";
+    });
+
+    document.getElementById("placeBet").addEventListener("click", () => {
+      if (!currentUser) return;
+      const amt = Number(document.getElementById("betAmount").value);
+      if (!selection) return setStatus("Pehle koi option select karein.");
+      if (currentBet) return setStatus("Is round mein bet lag chuki hai.");
+      if (!amt || amt <= 0 || amt > currentUser.balance) return setStatus("Wallet balance kam hai — Wallet sheet se coins add karein.");
+
+      updateBalance(currentUser.balance - amt);
+      currentBet = { ...selection, amt };
+      setStatus(`Bet placed: ${amt} on ${selection.val}`);
+    });
+
+    document.getElementById("copyInviteBtn").addEventListener("click", () => {
+      const link = document.getElementById("inviteLinkBox").value;
+      navigator.clipboard?.writeText(link);
+      document.getElementById("copyStatus").textContent = "Link copy ho gaya!";
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      currentUser = null;
+      isOwnerUnlocked = false;
+      ownerPanel.classList.remove("active");
+      document.getElementById("mainApp").classList.add("hidden");
+      document.getElementById("authScreen").classList.remove("hidden");
+      document.getElementById("passwordInput").value = "";
+    });
+
+    function setStatus(msg) {
+      document.getElementById("status").textContent = msg;
+    }
+
+    function updateUI() {
+      if (!currentUser) return;
+      document.getElementById("walletBalanceBig").textContent = currentUser.balance;
+      document.getElementById("timer").textContent = `${timeLeft}s`;
+      document.getElementById("period").textContent = periodNum;
+    }
+
+    function resolveRound() {
+      const { num, color, size } = upcomingResult;
+      let outcomeText = "No Bet";
+      let badgeClass = "";
+
+      if (currentBet && currentUser) {
+        let won = false;
+        let payout = 0;
+        if (currentBet.type === "number" && Number(currentBet.val) === num) { won = true; payout = currentBet.amt * 9; }
+        if (currentBet.type === "color" && currentBet.val === color) { won = true; payout = currentBet.amt * 2; }
+        if (currentBet.type === "size" && currentBet.val === size) { won = true; payout = currentBet.amt * 2; }
+
+        if (won) {
+          updateBalance(currentUser.balance + payout);
+          outcomeText = `WIN +${payout}`;
+          badgeClass = "win";
+        } else {
+          outcomeText = `LOSE -${currentBet.amt}`;
+          badgeClass = "lose";
+        }
+
+        const myList = document.getElementById("myBetsList");
+        if (myList.textContent.includes("Abhi koi bet")) myList.innerHTML = "";
+        myList.innerHTML = `<div class="history-item"><span>#${periodNum} (${currentBet.val} - ${currentBet.amt})</span><span class="badge ${badgeClass}">${outcomeText}</span></div>` + myList.innerHTML;
+      }
+
+      const row = document.createElement("div");
+      row.className = "history-item";
+      row.innerHTML = `
+        <span>#${periodNum} → <b>${num}</b> (${color}, ${size})</span>
+        <span class="badge ${badgeClass}">${outcomeText}</span>
+      `;
+      document.getElementById("history").prepend(row);
+
+      currentBet = null;
+      periodNum += 1;
+      timeLeft = 30;
+      document.getElementById("manualNum").value = "auto";
+      upcomingResult = generateOutcome();
+      updateOwnerPreview();
+      setStatus(`Result: ${num} (${color} / ${size})`);
+      updateUI();
+    }
+
+    setInterval(() => {
+      timeLeft -= 1;
+      if (timeLeft <= 0) {
+        resolveRound();
+      } else {
+        updateUI();
+      }
+    }, 1000);
+  </script>
+</body>
+</html>
